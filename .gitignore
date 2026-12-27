@@ -1,0 +1,11 @@
+# KiCad
+*.kicad_prl
+*-backups/
+_autosave-*
+*.lck
+fp-info-cache
+\#auto_saved_files\#
+# Arduino build output
+build/
+*.bin
+.DS_Store
