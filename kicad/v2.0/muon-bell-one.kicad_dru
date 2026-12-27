@@ -1,0 +1,7 @@
+(version 1)
+# Sean's light-cover rule (v0.15): from each SiPM centre 7.5 mm left and right stays clear of parts,
+# over the cover length (SiPM A - 7.5 mm .. SiPM B + 7.5 mm). Only the SiPMs and the cover's own
+# screw holes may sit there. Tracks may pass underneath. The area is the rule area 'LIGHT COVER keep-out'.
+(rule "light cover: no parts under the cover"
+   (constraint disallow footprint)
+   (condition "A.intersectsArea('LIGHT COVER keep-out') && A.Reference != 'D11' && A.Reference != 'D21' && A.Reference != 'H5' && A.Reference != 'H6'"))

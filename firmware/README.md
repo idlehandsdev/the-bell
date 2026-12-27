@@ -1,6 +1,6 @@
 # Firmware (ESP32-S3)
 
-Arduino sketch for the v1 board (`muon_bell_one/`). v2 pin changes will follow once v2 boards are built.
+Arduino sketch for the **v1.0** board (`muon_bell_one/`). v2.0 pin changes will follow once v2.0 boards are built.
 
 ## Build and flash
 
@@ -31,7 +31,7 @@ arduino-cli upload  --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=8M,Parti
 - **Wi-Fi modes:** SLEEPY (modem sleep, wakes when the page is open), ALWAYS ON, or OFF WHEN IDLE (BOOT wakes it).
 - **Diagnostics:** A/B ordering, A-B timing, glitches rejected, Wi-Fi signal.
 
-## Pin map (v1)
+## Pin map (v1.0)
 
 | Function | GPIO |
 |---|---|

@@ -18,14 +18,17 @@ On a bench it rings about 1-2 times a minute, which is roughly what physics pred
 
 ![Exploded view](docs/images/exploded-view.jpg)
 
+*Exploded view ([video clip](docs/images/exploded-view.mp4)). This is the v2.0 board and enclosure.*
+
 ## What's in this repo
 
 | Folder | What |
 |---|---|
-| [`kicad/v1`](kicad/v1) | **v1 board, the one in the video.** KiCad 10 project, schematic PDF, gerbers, pick-and-place, Digi-Key BOM |
+| [`kicad/v1.0`](kicad/v1.0) | **v1.0 board, the one in the video.** KiCad 10 project, schematic PDF, gerbers, pick-and-place, Digi-Key BOM |
+| [`kicad/v2.0`](kicad/v2.0) | **v2.0 board: ⚠️ UNTESTED, about to be ordered.** See below |
 | [`kicad/lib`](kicad/lib) | Custom symbols and footprints (SiPM etc.) used by both |
 | [`firmware`](firmware) | ESP32-S3 Arduino sketch: detection, web dashboard, bell, settings, OTA |
-| [`CAD`](CAD) | 3D-printed shell, frame, light cover and stand |
+| [`CAD`](CAD) | 3D-printed parts: `CAD/v2.0` (STEP + STLs), `CAD/v1.0` coming |
 | [`docs/images`](docs/images) | Renders and pictures |
 
 ## How it works
@@ -49,30 +52,52 @@ This is very much built on the **[CosmicWatch Desktop Muon Detector](https://git
 
 ## Boards
 
-### v1 (the one in the video)
+### v1.0 (the one in the video)
 
-![v1 board](docs/images/board-v1.jpg)
+![v1.0 board](docs/images/board-v1.0.jpg)
 
 30 × 95.2 mm, 2-layer, all parts on top except the 18650 holder on the back.
 
-**v1 works.** It's the board in the video, it detects muons, and it rings the bell. But building it taught me a few things I'd do differently:
+**v1.0 works.** It's the board in the video, it detects muons, and it rings the bell. But building it taught me a few things I'd do differently:
 
 - **Channel crosstalk:** HIT_A and HIT_B are on neighbouring ESP32 pins (IO4/IO5). A real hit on one channel can put a short glitch on the other and fake a coincidence. **Use firmware v23 or newer:** an edge only counts if the pin is still high when the interrupt runs, which rejects these glitches.
 - **Bias filtering:** both SiPMs share one bias node, with the filter caps about 10 mm away (they have to sit outside the light cover). It works, but each SiPM would be better with its own filtered bias right next to it.
 - **One shared threshold:** both channels use the same comparator threshold, so you can't tune them separately.
 - **Power switch:** the slide switch carries the full battery current.
 
-### v2: coming soon
+### v2.0: ⚠️ untested, about to be ordered
 
-I've redesigned the board to fix all of the above (separate filtered bias per SiPM, separate thresholds, HIT lines moved apart with series resistors, bias monitoring, a soft power switch, a reset button, and a cleaner servo supply). It keeps exactly the same mounting holes and SiPM positions, so the same printed parts fit.
+![v2.0 board](docs/images/board-v2.0.jpg)
 
-**v2 is about to be ordered and hasn't been tested yet.** I'll add it here once I've built one. v1 works fine in the meantime, but v2 should be the more solid design once it's proven.
+> **Build it at your own risk, or wait until I've built and tested it.** It passes DRC and the schematic has been carefully checked, but no v2 board has been built yet. I'll update this once it has. v1.0 works fine in the meantime; v2.0 should be the more solid design once it's proven.
+
+v2.0 fixes the v1.0 issues above. It's 35 × 95.2 mm (2.5 mm wider each side), and the mounting holes and SiPMs are in exactly the same places, so the printed parts fit.
+
+Changes:
+- **Crosstalk:** HIT_B moved to IO16, away from HIT_A, with 470 Ω series resistors on both HIT lines.
+- **Thresholds:** separate per channel (TH_A on IO6, TH_B on IO21).
+- **Bias:** separately filtered per SiPM (10k + 100 nF), placed just outside the light cover.
+- **Bias monitoring:** ADC dividers on the boost output and on each SiPM's bias (IO8/IO9/IO10).
+- **Charging:** charge-status and USB-present sensing (IO47/IO48).
+- **Soft power switch:** the slide switch drives a P-FET instead of carrying the full battery current.
+- **Small additions:** reset button, ferrite and bulk cap on the servo supply, more test points.
+
+**The current firmware targets the v1.0 pinout.** A v2.0 firmware update will follow once the boards arrive. The 3D-printed parts for v2.0 are in `CAD/v2.0` (v2.0 is wider, so the body is different from v1.0).
+
+### Revision history
+
+| Version | Status | Notes |
+|---|---|---|
+| **v1.0** | Built, works (the board in the video) | Was internal rev v0.14. The back silkscreen on this board still reads "v0.12" (a label I forgot to update) |
+| **v2.0** | Untested, about to be ordered | Was internal rev v0.17. Silkscreen reads "v2.0" |
+
+Fixes after testing v2.0 will be v2.1, v2.2, and so on.
 
 ## Building one
 
 - **Step-by-step guide:** Instructables (link coming).
-- **3D prints:** MakerWorld (link coming), plus the files in [`CAD`](CAD).
-- **PCBs:** I had mine made and assembled by **PCBWay** (thanks for sponsoring the video!). Upload the gerber zip and pick-and-place file from `kicad/v1/fab`, and use the BOM CSV.
+- **3D prints:** MakerWorld (link coming), plus the files in [`CAD`](CAD). Use the folder that matches your board version.
+- **PCBs:** I had mine made and assembled by **PCBWay** (thanks for sponsoring the video!). Upload the gerber zip and pick-and-place file from `kicad/v1.0/fab` (or `kicad/v2.0/fab`), and use the BOM CSV.
 - **Scintillator:** I cut my bars from the BC-408 tile in a CosmicWatch kit. Any PVT plastic scintillator (BC-408/EJ-200 type) works.
 
 ### Light leaks

@@ -5,9 +5,9 @@
 	(uuid "f2f84c90-6ab6-5710-af71-91105baf3a6f")
 	(paper "A1")
 	(title_block
-		(title "Muon Bell - all-in-one board v0.10 (18650)")
+		(title "THE BELL - muon detecting ornament, board v1.0")
 		(date "2026-11-22")
-		(rev "0.1")
+		(rev "1.0")
 		(company "Idle Hands Dev")
 		(comment 1 "THE BELL muon ornament")
 	)
