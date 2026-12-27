@@ -9,3 +9,4 @@ fp-info-cache
 build/
 *.bin
 .DS_Store
+local_config.h

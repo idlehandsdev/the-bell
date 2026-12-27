@@ -43,10 +43,19 @@ arduino-cli upload  --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=8M,Parti
 | Servo | IO41 |
 | Piezo (bridge) | IO2 / IO1 |
 
-## Updates over Wi-Fi (optional)
+## Updating the firmware
 
-The **CHECK FOR UPDATE** button pulls `version.json` and `firmware.bin` from an HTTP server you run. It's off unless you set the host:
-```
-arduino-cli compile ... --build-property 'compiler.cpp.extra_flags=-DMUON_UPDATE_HOST="http://192.168.1.50:8000"' muon_bell_one
+**Over USB:** flash it the same way as the first time.
+
+**Over Wi-Fi from your browser (no server needed):**
+1. Get `firmware.bin`: download it from this repo's [Releases](../../releases), or build it yourself with `arduino-cli compile ... --output-dir build` and take `build/muon_bell_one.ino.bin`.
+2. Open `http://muonbell.local`, scroll to **FIRMWARE**, pick the file and press **UPLOAD .bin**.
+3. The bell turns the bias off, flashes the new firmware, and reboots. Your settings and stats are kept.
+
+## Self-hosted update server (advanced, optional)
+
+The **CHECK FOR UPDATE** button pulls `version.json` and `firmware.bin` from an HTTP server you run on your own network. It's off by default. To turn it on, create `muon_bell_one/local_config.h` (it's git-ignored):
+```c
+#define MUON_UPDATE_HOST "http://192.168.1.50:8000"
 ```
 `version.json` looks like `{"version": 24, "notes": "..."}`. Bump `FW_VERSION` in `version.h` for each build.

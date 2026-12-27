@@ -1,9 +1,10 @@
-// THE BELL: one-board (v0.13/v0.14) BRING-UP firmware. ESP32-S3-WROOM-1, Arduino-ESP32 core 3.x.
+// THE BELL: muon detecting Christmas ornament, firmware for the v1.0 board. ESP32-S3-WROOM-1, Arduino-ESP32 core.
 // Arduino IDE: board "ESP32S3 Dev Module", USB CDC On Boot: Enabled, Flash Size 8MB,
 // Partition Scheme "8M with spiffs (3MB APP/1.5MB SPIFFS)". Serial monitor 115200.
-// After the first USB upload, update from the web page (CHECK FOR UPDATE) or the IDE network port "muonbell".
+// After the first USB upload you can update over Wi-Fi: download firmware.bin (GitHub Releases) and pick it under
+// FIRMWARE > UPLOAD on the bell's web page. (CHECK FOR UPDATE only works if you run your own update server.)
 //
-// Pin map (from scripts/design_one.py):
+// Pin map (v1.0 board):
 //   HIT_A IO4, HIT_B IO5 (comparator -> ~20 us peak-hold, active high)
 //   PWM_TH IO6 (100k/1uF RC -> shared comparator threshold, 0..3.3 V)
 //   BSENSE IO7 (VBAT/2), BIAS_EN IO18 (MIC2288 enable, 100k pull-down = OFF at boot)
@@ -11,7 +12,7 @@
 //
 // WEB PAGE (http://muonbell.local, or http://192.168.4.1 on the MUON-BELL hotspot, password muonbell):
 //   live rates (10x/s), a scrolling hit raster (A, B, A·B), an activity console that says what every
-//   button does, controls, self-test / sweep (run in the background), Wi-Fi setup, firmware update.
+//   button does, controls, self-test / sweep (run in the background), Wi-Fi setup, firmware upload.
 //
 // Serial commands (type + Enter): b, t <mV>, selftest, sweep, k, r g u w o, s, p, v, forget
 
@@ -22,12 +23,16 @@
 #include <HTTPClient.h>
 #include <HTTPUpdate.h>
 #include <ArduinoOTA.h>
+#include <Update.h>
 #include "soc/gpio_reg.h"
 #include "driver/gpio.h"
 #include "version.h"
 #include "types.h"
-// Optional over-the-air update server (serves /version.json + /firmware.bin). Empty = "CHECK FOR UPDATE" is off.
-// Build with -DMUON_UPDATE_HOST=\"http://192.168.1.50:8000\" or edit the line below. See firmware/README.md.
+// Optional update server for CHECK FOR UPDATE (serves /version.json + /firmware.bin). Empty = off.
+// Put  #define MUON_UPDATE_HOST "http://your-server:port"  in a local_config.h next to this file (not in git).
+#if __has_include("local_config.h")
+#include "local_config.h"
+#endif
 #ifndef MUON_UPDATE_HOST
 #define MUON_UPDATE_HOST ""
 #endif
@@ -338,7 +343,7 @@ button:disabled{opacity:.35}button.on{background:#ffb238;color:#0b0c0a}
 #busy{color:#ffb238}input{width:100%}
 input[type=text],input[type=password]{box-sizing:border-box;background:#0f110c;color:#e9e6d6;border:1px solid #2a2d22;border-radius:6px;padding:10px;margin:4px 0;font:inherit}
 hr{border:0;border-top:1px solid #2a2d22;margin:14px 0}</style></head><body>
-<h1>THE BELL</h1><small>muon ornament // bring-up // v<span id=fw></span> // <span id=net></span></small>
+<h1>THE BELL</h1><small>muon ornament // v<span id=fw></span> // <span id=net></span></small>
 <div class=g><div class=c>A<div class=n id=ra>-</div><div class=u>hits/s</div></div><div class=c>B<div class=n id=rb>-</div><div class=u>hits/s</div></div>
 <div class=c>A&middot;B<div class=n id=rab>-</div><div class=u>per min (last 60 s) &middot; chance &asymp; <span id=acc>-</span>/min</div></div></div>
 <canvas id=cv></canvas>
@@ -365,7 +370,8 @@ hr{border:0;border-top:1px solid #2a2d22;margin:14px 0}</style></head><body>
 <form method=post action=/wifi><input type=text name=ssid placeholder="network name" autocapitalize=none autocorrect=off>
 <input type=password name=pass placeholder="password"><button>CONNECT</button></form>
 <button onclick="if(confirm('Forget saved Wi-Fi?'))go('forget')">FORGET WI-FI</button>
-<hr><small>FIRMWARE</small> <span id=updmsg></span><br><button class=job onclick="chk()">CHECK FOR UPDATE</button>
+<hr><small>FIRMWARE</small> v<span id=fwv2></span> <span id=updmsg></span><br><button class=job onclick="chk()">CHECK FOR UPDATE</button>
+<div style="margin-top:8px"><input type=file id=fwf accept=".bin"> <button class=job onclick="upl()">UPLOAD .bin</button> <span id=uplmsg></span></div>
 <script>
 let es=0,ls=0,evs=[],fails=0;const W=10000;
 function go(u){fetch('/'+u)}
@@ -373,12 +379,18 @@ function chk(){updmsg.textContent='checking...';fetch('/checkupdate').then(r=>r.
  if(j.error){updmsg.textContent=j.error;return}
  if(j.latest>j.current)updmsg.innerHTML='v'+j.latest+' available '+(j.notes?'('+j.notes+') ':'')+'<button onclick="doUp()">UPDATE</button>';
  else updmsg.textContent='up to date (server v'+j.latest+')'})}
+function upl(){const f=fwf.files[0];if(!f){uplmsg.textContent='pick firmware.bin first';return}
+ if(!confirm('Install '+f.name+'? The bell turns the bias off, flashes, and reboots.'))return;
+ const x=new XMLHttpRequest(),fd=new FormData();fd.append('fw',f,f.name);
+ x.upload.onprogress=e=>{if(e.lengthComputable)uplmsg.textContent='uploading '+Math.round(100*e.loaded/e.total)+'%'};
+ x.onload=()=>{uplmsg.textContent=x.responseText};x.onerror=()=>{uplmsg.textContent='upload failed'};
+ x.open('POST','/upload');x.send(fd)}
 function doUp(){if(confirm('Install the update? The bell reboots when done.')){updmsg.textContent='see console';go('doupdate')}}
 function fmt(x){return x>=100?Math.round(x):x.toFixed(1)}
 function poll(){fetch('/live?e='+es+'&l='+ls).then(r=>r.json()).then(s=>{fails=0;
  ra.textContent=fmt(s.ra);rb.textContent=fmt(s.rb);rab.textContent=s.rabm.toFixed(1);acc.textContent=(2*15e-6*s.ra*s.rb*60).toFixed(1);ca.textContent=s.ca;cb.textContent=s.cb;cab.textContent=s.cab;
  bias.textContent=s.bias?'ON':'off';bb.className=s.bias?'on':'';tk.className=s.ticks?'on':'';ck.className=s.clicks?'on':'';fl.className=s.flashes?'on':'';bl.className=s.bell?'on':'';thv.textContent=s.th;v.textContent=s.v.toFixed(2)+' V';
- fw.textContent=s.fw;net.textContent=s.net;if(document.activeElement!==th)th.value=s.th;
+ fw.textContent=s.fw;fwv2.textContent=s.fw;net.textContent=s.net;if(document.activeElement!==th)th.value=s.th;
  let fz=[];if(s.hia>0.5)fz.push('A');if(s.hib>0.5)fz.push('B');
  flood.textContent=fz.length?'⚠ '+fz.join(' + ')+' stuck HIGH ('+Math.round(100*Math.max(s.hia,s.hib))+'% of the time): too much light (leak) or threshold below the amp DC level. No pulses can be counted.':'';
  busy.textContent=s.busy?'BUSY: '+s.busy:'';document.querySelectorAll('.job').forEach(b=>b.disabled=!!s.busy);
@@ -505,7 +517,7 @@ void routesSetup() {
   web.on("/forget", [] { prefs.remove("ssid"); prefs.remove("pass"); logf("Wi-Fi: forgotten, rebooting into the hotspot"); web.send(200, "text/plain", "ok"); delay(500); safeRestart(); });
   web.on("/checkupdate", [] {
     if (WiFi.getMode() != WIFI_STA) { web.send(200, "application/json", "{\"error\":\"join your home Wi-Fi first (below)\"}"); return; }
-    if (!UPDATE_HOST[0]) { web.send(200, "application/json", "{\"error\":\"no update server set (see firmware/README.md); flash over USB instead\"}"); return; }
+    if (!UPDATE_HOST[0]) { web.send(200, "application/json", "{\"error\":\"no update server set: use UPLOAD .bin below\"}"); return; }
     logf("UPDATE: checking %s/version.json", UPDATE_HOST);
     HTTPClient h; h.setTimeout(4000); h.begin(String(UPDATE_HOST) + "/version.json");
     int code = h.GET();
@@ -517,6 +529,23 @@ void routesSetup() {
     notes.replace("\\", ""); notes.replace("\"", "'");
     logf("UPDATE: this is v%d, server has v%d%s", FW_VERSION, latest, latest > FW_VERSION ? " (newer)" : "");
     web.send(200, "application/json", String("{\"current\":") + FW_VERSION + ",\"latest\":" + latest + ",\"notes\":\"" + notes + "\"}");
+  });
+  // firmware upload from the browser (no server needed): POST multipart "fw" = firmware.bin
+  web.on("/upload", HTTP_POST, [] {
+    bool ok = !Update.hasError();
+    web.send(200, "text/plain", ok ? "done, rebooting..." : String("FAILED: ") + Update.errorString());
+    logf(ok ? "UPLOAD: done, rebooting" : "UPLOAD: failed (%s)", Update.errorString());
+    if (ok) { delay(500); safeRestart(); }
+  }, [] {
+    HTTPUpload &u = web.upload(); touchWifi();
+    if (u.status == UPLOAD_FILE_START) {
+      setBias(false); logf("UPLOAD: %s, bias off, flashing...", u.filename.c_str());
+      if (!Update.begin(UPDATE_SIZE_UNKNOWN, U_FLASH)) logf("UPLOAD: begin failed (%s)", Update.errorString());
+    } else if (u.status == UPLOAD_FILE_WRITE) {
+      if (Update.write(u.buf, u.currentSize) != u.currentSize) logf("UPLOAD: write failed (%s)", Update.errorString());
+    } else if (u.status == UPLOAD_FILE_END) {
+      if (Update.end(true)) logf("UPLOAD: %u bytes OK", (unsigned)u.totalSize); else logf("UPLOAD: end failed (%s)", Update.errorString());
+    } else if (u.status == UPLOAD_FILE_ABORTED) { Update.abort(); logf("UPLOAD: aborted"); }
   });
   web.on("/doupdate", [] {
     if (WiFi.getMode() != WIFI_STA) { web.send(200, "text/plain", "join your home Wi-Fi first"); return; }

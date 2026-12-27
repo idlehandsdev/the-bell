@@ -27,7 +27,7 @@ On a bench it rings about 1-2 times a minute, which is roughly what physics pred
 | [`kicad/v1.0`](kicad/v1.0) | **v1.0 board, the one in the video.** KiCad 10 project, schematic PDF, gerbers, pick-and-place, Digi-Key BOM |
 | [`kicad/v2.0`](kicad/v2.0) | **v2.0 board: ⚠️ UNTESTED, about to be ordered.** See below |
 | [`kicad/lib`](kicad/lib) | Custom symbols and footprints (SiPM etc.) used by both |
-| [`firmware`](firmware) | ESP32-S3 Arduino sketch: detection, web dashboard, bell, settings, OTA |
+| [`firmware`](firmware) | ESP32-S3 Arduino sketch: detection, web dashboard, bell, settings |
 | [`CAD`](CAD) | 3D-printed parts: `CAD/v2.0` (STEP + STLs), `CAD/v1.0` coming |
 | [`docs/images`](docs/images) | Renders and pictures |
 
@@ -106,7 +106,7 @@ The SiPMs are so sensitive that a single LED or a gap in a seam swamps them. The
 
 ## Firmware
 
-See [`firmware/README.md`](firmware/README.md). In short: Arduino-ESP32 core (tested on 4.0.0), board "ESP32S3 Dev Module", 8 MB flash, USB CDC on boot. On first boot it makes a hotspot **MUON-BELL** (password `muonbell`); join it, enter your home Wi-Fi, then open `http://muonbell.local`.
+See [`firmware/README.md`](firmware/README.md). Later updates can be uploaded straight from the bell's web page (FIRMWARE → UPLOAD .bin), with no cable or server needed. In short: Arduino-ESP32 core (tested on 4.0.0), board "ESP32S3 Dev Module", 8 MB flash, USB CDC on boot. On first boot it makes a hotspot **MUON-BELL** (password `muonbell`); join it, enter your home Wi-Fi, then open `http://muonbell.local`.
 
 ## Support
 
